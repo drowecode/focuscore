@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Camera Access — Focus Health Score</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 40px 36px;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .icon { font-size: 48px; line-height: 1; }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #818cf8, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    p {
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+
+    #btn-allow {
+      margin-top: 4px;
+      padding: 13px 28px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      width: 100%;
+    }
+
+    #btn-allow:hover  { opacity: 0.88; }
+    #btn-allow:active { transform: scale(0.98); }
+    #btn-allow:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #status {
+      font-size: 13px;
+      min-height: 20px;
+      line-height: 1.5;
+    }
+
+    .status-success { color: #22c55e; font-weight: 600; }
+    .status-error   { color: #ef4444; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📷</div>
+    <h1>Focus Health Score</h1>
+    <p>Camera access is needed to track your posture and eye strain. Your video feed
+       never leaves your device — everything runs locally in your browser.</p>
+    <button id="btn-allow">Allow Camera Access</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const btn    = document.getElementById('btn-allow');
+    const status = document.getElementById('status');
+
+    btn.addEventListener('click', async () => {
+      btn.disabled    = true;
+      btn.textContent = 'Requesting…';
+      status.textContent = '';
+      status.className   = 'status';
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (err) {
+        btn.disabled    = false;
+        btn.textContent = 'Try Again';
+        status.className   = 'status-error';
+        status.textContent = err.name === 'NotAllowedError'
+          ? 'Permission denied. Please click "Allow" when Chrome asks, then try again.'
+          : `Error: ${err.message}`;
+        return;
+      }
+
+      // Stop all tracks immediately — we only needed the permission grant
+      stream.getTracks().forEach(t => t.stop());
+
+      // Persist the grant so the side panel can auto-start
+      await chrome.storage.local.set({ cameraPermissionGranted: true });
+
+      btn.style.display  = 'none';
+      status.className   = 'status-success';
+      status.textContent = '✓ Camera access granted! You can close this tab.';
+
+      setTimeout(() => window.close(), 1500);
+    });
+  </script>
+</body>
+</html>

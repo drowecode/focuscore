@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Health Score</title>
+  <link rel="stylesheet" href="popup.css" />
+  <script src="../lib/chart.umd.min.js"></script>
+  <script src="../auth.js"></script>
+</head>
+<body>
+
+  <!-- ── Onboarding overlay (shown on first run, hides main UI) ── -->
+  <div id="onboarding" class="onboarding hidden">
+    <!-- Step 1 -->
+    <div class="onboard-step" id="onboard-step-1">
+      <div class="onboard-emoji">🧠</div>
+      <h2 class="onboard-title">Welcome to Focus Health Score</h2>
+      <p class="onboard-body">This extension tracks your posture, eye strain, and screen focus in real time to calculate a live Focus Score while you work. Everything stays on your device — nothing is ever uploaded.</p>
+      <button class="btn btn-onboard" id="onboard-next-1">Get Started →</button>
+    </div>
+    <!-- Step 2 -->
+    <div class="onboard-step hidden" id="onboard-step-2">
+      <div class="onboard-emoji">📋</div>
+      <h2 class="onboard-title">Open the Dashboard First</h2>
+      <p class="onboard-body">The side panel is where your webcam runs. Keep it open in your browser while you work — it's what powers your Posture and Eye Strain scores.</p>
+      <button class="btn btn-onboard" id="onboard-next-2">Open Dashboard & Continue →</button>
+    </div>
+    <!-- Step 3 -->
+    <div class="onboard-step hidden" id="onboard-step-3">
+      <div class="onboard-emoji">📷</div>
+      <h2 class="onboard-title">Allow Camera Access</h2>
+      <p class="onboard-body">When prompted, allow camera access in the side panel. MediaPipe runs entirely in your browser — your video feed is never recorded or sent anywhere.</p>
+      <button class="btn btn-onboard btn-onboard-finish" id="onboard-finish">Got it, let's go ✓</button>
+    </div>
+    <!-- Step dots -->
+    <div class="onboard-dots">
+      <span class="onboard-dot active" id="dot-s1"></span>
+      <span class="onboard-dot" id="dot-s2"></span>
+      <span class="onboard-dot" id="dot-s3"></span>
+    </div>
+  </div>
+
+  <!-- ── Main UI ── -->
+  <div class="container" id="main-ui">
+
+    <!-- Header -->
+    <header class="header">
+      <span class="app-title">Focus Health Score</span>
+      <span id="session-timer" class="session-timer">--:--</span>
+    </header>
+
+    <!-- Main Score Ring -->
+    <section class="score-section">
+      <div class="ring-wrapper">
+        <svg class="score-ring" viewBox="0 0 120 120" width="148" height="148">
+          <circle class="ring-bg"       cx="60" cy="60" r="50" />
+          <circle class="ring-progress" cx="60" cy="60" r="50" id="ring-progress" />
+        </svg>
+        <div class="score-center">
+          <span id="focus-score-value" class="score-number">--</span>
+          <span class="score-unit">/ 100</span>
+        </div>
+      </div>
+      <p id="focus-label" class="focus-label">Calibrating…</p>
+      <p id="score-explanation" class="score-explanation"></p>
+    </section>
+
+    <!-- Sub-score cards with ⓘ tooltips -->
+    <section class="sub-scores">
+      <div class="sub-card">
+        <div class="sub-card-top">
+          <div class="sub-icon">🪑</div>
+          <span class="info-icon" data-tooltip="Tracks your shoulder alignment and head position via webcam. Sit up straight with your ears over your shoulders.">ⓘ</span>
+        </div>
+        <div class="sub-name">Posture</div>
+        <div class="sub-row">
+          <span class="sub-dot" id="dot-posture"></span>
+          <span class="sub-val"  id="val-posture">--</span>
+        </div>
+      </div>
+      <div class="sub-card">
+        <div class="sub-card-top">
+          <div class="sub-icon">👁</div>
+          <span class="info-icon" data-tooltip="Monitors your blink rate and screen time. Healthy blinking is 15–20 times per minute. Look away every 20 minutes.">ⓘ</span>
+        </div>
+        <div class="sub-name">Eye Strain</div>
+        <div class="sub-row">
+          <span class="sub-dot" id="dot-eye"></span>
+          <span class="sub-val"  id="val-eye">--</span>
+        </div>
+      </div>
+      <div class="sub-card">
+        <div class="sub-card-top">
+          <div class="sub-icon">👀</div>
+          <span class="info-icon" data-tooltip="Tracks how often you're looking at the screen using face orientation analysis. Higher means more focused screen attention.">ⓘ</span>
+        </div>
+        <div class="sub-name">Screen Focus</div>
+        <div class="sub-row">
+          <span class="sub-dot" id="dot-screen-focus"></span>
+          <span class="sub-val"  id="screen-focus-value">--</span>
+          <span class="sub-unit">% on screen</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sparkline -->
+    <section class="chart-section">
+      <div class="chart-header">
+        <span class="chart-title">Score History</span>
+        <span class="chart-subtitle">Last 30 min</span>
+      </div>
+      <canvas id="sparkline"></canvas>
+    </section>
+
+    <!-- Actions -->
+    <section class="actions">
+      <button id="btn-break" class="btn btn-break">Take a Break 🧘</button>
+      <div class="dash-btn-wrapper">
+        <button id="btn-dashboard" class="btn btn-dash btn-dash-pulse"
+                data-tooltip="Your webcam tracking lives here — keep this open while you work">
+          Open Dashboard
+        </button>
+      </div>
+    </section>
+
+    <!-- Break countdown (hidden until active) -->
+    <div id="break-bar" class="break-bar hidden">
+      <span id="break-msg">Break ends in <strong id="break-countdown">5:00</strong></span>
+      <button id="btn-end-break" class="btn-end-break">End Early</button>
+    </div>
+
+    <!-- Google Auth -->
+    <div id="auth-section" style="margin-top: 12px; text-align: center;">
+      <div id="auth-signed-out">
+        <button id="btn-google-signin" style="
+          background: #fff; color: #444; border: 1px solid #ddd;
+          padding: 8px 14px; border-radius: 6px; cursor: pointer;
+          font-size: 12px; display: flex; align-items: center; gap: 8px; margin: 0 auto;
+        ">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="16" height="16" />
+          Sign in with Google
+        </button>
+      </div>
+      <div id="auth-signed-in" style="display:none; font-size: 12px; color: #94a3b8;">
+        <img id="auth-avatar" width="24" height="24" style="border-radius:50%; vertical-align:middle; margin-right:6px;" />
+        <span id="auth-name"></span>
+        <button id="btn-signout" style="margin-left:8px; background:none; border:none; color:#ef4444; cursor:pointer; font-size:11px;">Sign out</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

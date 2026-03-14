@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Dashboard</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+
+  <!-- MediaPipe Pose (local) -->
+  <script src="../lib/pose/pose.js"></script>
+</head>
+<body>
+
+  <!-- 1. Sticky status header -->
+  <div class="sticky-header" id="sticky-header">
+    <span class="sticky-dot" id="sticky-dot"></span>
+    <span id="sticky-label">📷 Camera Active — Tracking your focus</span>
+  </div>
+
+  <div class="panel">
+
+    <header class="panel-header">
+      <span class="panel-title">Focus Dashboard</span>
+    </header>
+
+    <!-- Camera permission prompt -->
+    <div id="cam-prompt" class="cam-prompt">
+      <p class="cam-prompt-title">📷 Camera access needed</p>
+      <p class="cam-prompt-body">Your webcam powers the Posture and Eye Strain scores. Your video never leaves your device.</p>
+      <button id="btn-start-camera" class="btn-start-camera">Enable Camera</button>
+      <p id="cam-prompt-error" class="cam-prompt-err hidden"></p>
+    </div>
+
+    <!-- 2. Camera feed + 3. posture label + 4. ONE stats row + 5. pause button -->
+    <section class="camera-section hidden" id="camera-section">
+
+      <!-- 2. Camera feed (full width) -->
+      <div class="video-wrapper">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="overlay-canvas"></canvas>
+        <canvas id="sample-canvas" style="display:none"></canvas>
+        <button class="help-bubble" id="help-bubble">?</button>
+        <div class="camera-help-overlay hidden" id="camera-help-overlay">
+          <button class="help-overlay-close" id="help-overlay-close">✕</button>
+          <ul class="help-list">
+            <li>📐 <strong>Camera height:</strong> Position your webcam so it captures from your waist up. Your full torso should be visible.</li>
+            <li>💡 <strong>Lighting:</strong> Sit facing a light source. Avoid backlighting (bright windows behind you).</li>
+            <li>📏 <strong>Distance:</strong> Sit 50–80cm (20–30in) from your screen.</li>
+            <li>🪑 <strong>Posture baseline:</strong> Sit up straight when you first open the panel so the tracker can calibrate your neutral position.</li>
+            <li>👁 <strong>Blink tracking:</strong> Look directly at the screen normally. Don't stare — blink naturally.</li>
+            <li>⌨️ <strong>Typing score:</strong> Works automatically on any page. No setup needed.</li>
+            <li>🔄 <strong>Keep the panel open:</strong> Scores only update while this panel is visible and the camera is active.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3. Posture state label -->
+      <div id="posture-state-label" class="posture-state">Calibrating...</div>
+
+      <!-- 4. ONE stats row: POSTURE | BLINK RATE | SCREEN ATTENTION -->
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-label">POSTURE</span>
+          <span class="stat-value" id="posture-score-value">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">BLINK RATE</span>
+          <span class="stat-value" id="blink-rate-value">--</span>
+          <span class="stat-unit">blinks/min</span>
+        </div>
+        <div class="stat" id="screen-attention-card">
+          <span class="stat-label">SCREEN FOCUS</span>
+          <span class="stat-value" id="screen-attention-value">--</span>
+          <span class="stat-unit">% looking at screen</span>
+        </div>
+      </div>
+
+      <!-- 5. Pause button -->
+      <button id="btn-pause" class="btn-pause">⏸ Pause Tracking</button>
+    </section>
+
+    <!-- 6. Score bars (7-day weekly averages) -->
+    <section class="score-bars">
+      <div class="score-bar-card">
+        <div class="score-bar-header">
+          <span>Posture</span>
+          <span class="weekly-label">7-day avg</span>
+          <span id="posture-weekly-avg" class="score-bar-value">--</span>
+        </div>
+        <div class="bar-track">
+          <div id="posture-bar" class="bar-fill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="score-bar-card">
+        <div class="score-bar-header">
+          <span>Eye Strain</span>
+          <span class="weekly-label">7-day avg</span>
+          <span id="eye-strain-weekly-avg" class="score-bar-value">--</span>
+        </div>
+        <div class="bar-track">
+          <div id="eye-strain-bar" class="bar-fill" style="width:0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Overall Focus Score -->
+    <section class="focus-summary">
+      <span class="focus-label">Overall Focus Score</span>
+      <div class="focus-number-row">
+        <span class="focus-number" id="overall-score-value">--</span>
+        <span class="focus-trend" id="focus-trend">→</span>
+      </div>
+    </section>
+
+    <!-- 8. How This Works (collapsible) -->
+    <section class="how-it-works">
+      <button class="hiw-toggle" id="hiw-toggle" aria-expanded="false">
+        <span>▶ How This Works</span>
+      </button>
+      <div class="hiw-body hidden" id="hiw-body">
+        <p>Focus Health Score tracks three signals:</p>
+        <div class="hiw-item">
+          <span class="hiw-icon">🪑</span>
+          <div><strong>Posture</strong> — MediaPipe analyzes your shoulder and head position 5× per second. Sit so your ears are above your shoulders and your screen is at eye level.</div>
+        </div>
+        <div class="hiw-item">
+          <span class="hiw-icon">👁</span>
+          <div><strong>Eye Strain</strong> — Your blink rate is tracked over a 60-second window. The 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds.</div>
+        </div>
+        <div class="hiw-item">
+          <span class="hiw-icon">⌨️</span>
+          <div><strong>Typing</strong> — Your keystroke timing is analyzed for signs of stress or cognitive overload. No actual keys are ever recorded.</div>
+        </div>
+        <p class="hiw-footer">Scores update in real-time. Keep this panel open while you work for accurate tracking.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

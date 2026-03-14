@@ -1,0 +1,527 @@
+/* sidepanel.css — Dark theme */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0f172a;
+  --card:     #1e293b;
+  --border:   #334155;
+  --text:     #f1f5f9;
+  --muted:    #94a3b8;
+  --green:    #22c55e;
+  --yellow:   #eab308;
+  --red:      #ef4444;
+  --radius:   10px;
+  --trans:    0.3s ease;
+}
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ── Sticky status header ────────────────────────────────── */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #111827;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.sticky-header.paused {
+  color: var(--muted);
+  background: #0f172a;
+}
+
+.sticky-header.error {
+  color: var(--red);
+  background: #1a0a0a;
+}
+
+.sticky-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+/* Pulsing green dot when active */
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+  50%       { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
+}
+
+.sticky-dot.active { animation: dot-pulse 2s ease-in-out infinite; }
+.sticky-dot.paused { background: var(--muted); animation: none; }
+.sticky-dot.error  { background: var(--red);   animation: none; }
+
+/* ── Panel content ───────────────────────────────────────── */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  min-height: calc(100vh - 38px); /* account for sticky header */
+}
+
+/* ── Sub-header ──────────────────────────────────────────── */
+.panel-header {
+  display: flex;
+  align-items: center;
+}
+
+.panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  background: linear-gradient(90deg, #818cf8, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── Camera permission prompt ───────────────────────────── */
+.cam-prompt {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cam-prompt-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cam-prompt-body {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.btn-start-camera {
+  padding: 9px 16px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: opacity 0.2s;
+}
+
+.btn-start-camera:hover    { opacity: 0.88; }
+.btn-start-camera:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.cam-prompt-err {
+  font-size: 11px;
+  color: var(--red);
+  line-height: 1.4;
+}
+
+/* ── Camera section ─────────────────────────────────────── */
+.camera-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Problem 3: Full-width camera fill */
+.video-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: #000;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+#webcam {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#overlay-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Problem 6: Stats row below camera */
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.stat {
+  flex: 1;
+  background: #1e293b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.stat-label {
+  display: block;
+  font-size: 9px;
+  color: #64748b;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  line-height: 1;
+}
+
+.stat-unit {
+  display: block;
+  font-size: 9px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* ── Help bubble (? button on camera feed) ──────────────────── */
+.help-bubble {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(59, 130, 246, 0.82);
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(3px);
+  transition: background 0.2s;
+  line-height: 1;
+}
+
+.help-bubble:hover { background: rgba(59, 130, 246, 1); }
+
+/* ── Camera help overlay ─────────────────────────────────────── */
+.camera-help-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: rgba(15, 23, 42, 0.93);
+  border-radius: var(--radius);
+  padding: 36px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+}
+
+.help-overlay-close {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 4px 6px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.help-overlay-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+/* ── Problem 5: Posture state label */
+.posture-state {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  min-height: 18px;
+}
+
+.cam-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #1e293b;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  padding: 8px;
+  gap: 4px;
+}
+
+.btn-pause {
+  width: fit-content;
+  padding: 7px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.btn-pause:hover  { background: #253450; }
+.btn-pause.paused { border-color: var(--yellow); color: var(--yellow); }
+
+/* ── Issue 3: "?" help box ───────────────────────────────── */
+.help-box {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.help-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.help-toggle:hover { background: #273448; }
+
+.help-icon {
+  background: #3b82f6;
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.help-label { flex: 1; font-weight: 500; }
+
+.help-arrow { font-size: 10px; color: #64748b; }
+
+.help-content { padding: 0 12px 12px 12px; }
+.help-content.hidden { display: none; }
+
+.help-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-list li {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.help-list strong { color: #cbd5e1; }
+
+/* ── Score bars (weekly average cards) ──────────────────── */
+.score-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.score-bar-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.score-bar-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.weekly-label {
+  font-size: 9px;
+  color: #64748b;
+  margin-left: auto;
+  margin-right: 8px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.score-bar-value {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: var(--green);
+  transition: width var(--trans), background var(--trans);
+}
+
+/* ── Focus summary ──────────────────────────────────────── */
+.focus-summary {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.focus-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+.focus-number-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.focus-number {
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--trans);
+}
+
+.focus-trend {
+  font-size: 20px;
+  font-weight: bold;
+  color: #64748b;
+  line-height: 1;
+}
+
+/* ── How This Works (collapsible) ───────────────────────── */
+.how-it-works {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.hiw-toggle {
+  width: 100%;
+  background: var(--card);
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 14px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: color 0.2s, background 0.2s;
+}
+
+.hiw-toggle:hover { color: var(--text); background: #253450; }
+
+.hiw-toggle[aria-expanded="true"] span::first-letter {
+  /* rotate arrow when open — done via JS class */
+}
+
+.hiw-toggle.open span { /* arrow direction handled by JS text swap */ }
+
+.hiw-body {
+  background: #161f31;
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 11px;
+  color: #7f8ea3;
+  line-height: 1.6;
+}
+
+.hiw-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.hiw-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.hiw-item strong { color: #94a3b8; }
+
+.hiw-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  color: #64748b;
+  font-style: italic;
+}
+
+.hidden { display: none !important; }
